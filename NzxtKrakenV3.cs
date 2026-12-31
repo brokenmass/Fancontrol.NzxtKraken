@@ -43,6 +43,7 @@ namespace FanControl.NzxtKraken
         internal override string Name => "Kraken X3";
 
         internal virtual byte[] PumpControlHeader => new byte[] { 0x1, 0x0, 0x0 };
+        internal virtual int StatusLength => 20;
 
         public KrakenSensor liquidTemperature;
         public KrakenSensor pumpSpeed;
@@ -61,15 +62,19 @@ namespace FanControl.NzxtKraken
 
         public override void Update()
         {
-            _hidDevice.TryOpen(out HidStream stream);
-            stream.Write(new byte[] { 0x74, 0x01 });
-            var packet = stream.Read();
-            SetValues(packet);
-            stream.Close();
+            SetValues(ReadStatus(StatusLength, new byte[] { 0x74, 0x01 }));
         }
 
         internal virtual void SetValues(byte[] packet)
         {
+            if (packet == null)
+            {
+                liquidTemperature.SetValue(null);
+                pumpSpeed.SetValue(null);
+                pumpControl.SetValue(null);
+                return;
+            }
+
             liquidTemperature.SetValue(packet[15] + (float)packet[16] / 10);
             pumpSpeed.SetValue(packet[18] << 8 | packet[17]);
             pumpControl.SetValue((int)packet[19]);
@@ -84,6 +89,7 @@ namespace FanControl.NzxtKraken
     internal class NzxtKrakenZ3 : NzxtKrakenX3
     {
         internal override string Name => "Kraken Z3";
+        internal override int StatusLength => 26;
         internal override byte[] PumpControlHeader => new byte[] { 0x1, 0x0, 0x0 };
 
         internal virtual byte[] FanControlHeader => new byte[] { 0x2, 0x0, 0x0 };
@@ -102,6 +108,13 @@ namespace FanControl.NzxtKraken
         internal override void SetValues(byte[] packet)
         {
             base.SetValues(packet);
+            if (packet == null)
+            {
+                fanSpeed.SetValue(null);
+                fanControl.SetValue(null);
+                return;
+            }
+
             fanSpeed.SetValue(packet[24] << 8 | packet[23]);
             fanControl.SetValue((int)packet[25]);
         }
