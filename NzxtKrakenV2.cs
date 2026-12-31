@@ -64,10 +64,7 @@ namespace FanControl.NzxtKraken
 
         public override void Update()
         {
-            _hidDevice.TryOpen(out HidStream stream);
-            var packet = stream.Read();
-            SetValues(packet);
-            stream.Close();
+            SetValues(ReadStatus(7));
         }
         static readonly Dictionary<int, int> PUMP_RPM_LOOKUP = new Dictionary<int, int>
             { // We can only estimate, as it is not provided in any output. Hence I applied this ugly hack
@@ -93,12 +90,22 @@ namespace FanControl.NzxtKraken
             };
         internal virtual void SetValues(byte[] packet)
         {
+            if (packet == null)
+            {
+                liquidTemperature.SetValue(null);
+                pumpSpeed.SetValue(null);
+                pumpControl.SetValue(null);
+                fanSpeed.SetValue(null);
+                fanControl.SetValue(null);
+                return;
+            }
+
             liquidTemperature.SetValue(packet[1] + (float)packet[2] / 10);
-            var pumpRPM = packet[3] << 8 | packet[4];
+            var pumpRPM = packet[5] << 8 | packet[6];
             pumpSpeed.SetValue(pumpRPM);
             pumpControl.SetValue(PUMP_RPM_LOOKUP.OrderBy(e => Math.Abs(e.Key - pumpRPM)).FirstOrDefault().Value);
 
-            var fanRPM = packet[5] << 8 | packet[6];
+            var fanRPM = packet[3] << 8 | packet[4];
             fanSpeed.SetValue(fanRPM);
             fanControl.SetValue(FAN_RPM_LOOKUP.OrderBy(e => Math.Abs(e.Key - fanRPM)).FirstOrDefault().Value);
         }

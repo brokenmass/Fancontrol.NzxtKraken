@@ -32,6 +32,36 @@ namespace FanControl.NzxtKraken
 
         public abstract void Update();
 
+        protected byte[] ReadStatus(int minLength, byte[] request = null)
+        {
+            if (!_hidDevice.TryOpen(out HidStream stream))
+                return null;
+
+            using (stream)
+            {
+                try
+                {
+                    if (request != null)
+                        stream.Write(request);
+
+                    // X2 streams its status. Newer models can also return acknowledgements.
+                    for (int i = 0; i < 10; i++)
+                    {
+                        var packet = stream.Read();
+                        if (request == null || (packet.Length >= 2 && packet[0] == 0x75 && packet[1] == 0x01))
+                            return packet.Length >= minLength ? packet : null;
+                    }
+                }
+                catch (TimeoutException)
+                {
+                    // A device resuming from sleep may miss a poll.
+                    return null;
+                }
+            }
+
+            return null;
+        }
+
         public static bool SupportsDevice(HidDevice hidDevice)
         {
             return false;

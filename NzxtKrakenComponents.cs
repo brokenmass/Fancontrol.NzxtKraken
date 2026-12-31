@@ -17,7 +17,7 @@ namespace FanControl.NzxtKraken
             _id = id;
             
         }
-        public void SetValue(float value)
+        public void SetValue(float? value)
         {
             _value = value;
         }
@@ -29,7 +29,7 @@ namespace FanControl.NzxtKraken
         string _name;
 
         public float? Value => _value;
-        float _value;
+        float? _value;
 
         public void Update() { }
     }
